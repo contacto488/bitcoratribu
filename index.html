@@ -620,8 +620,8 @@ window.onerror = function(msg, src, line, col, err) {
       {nombre:"Hibrido", entrada:"07:00", salida:"20:00", roles:["Hibrido"]},
     ];
     var GRACIA_MINUTOS = 7;
-    var OFICINA_LAT = 4.8225773;
-    var OFICINA_LNG = -75.6839054;
+    var OFICINA_LAT = 4.8092347;   // Nueva oficina — Tribu Natural Pets, Cra. 11 Bis #1-04, Popular Modelo, Pereira (actualizado dic-2026)
+    var OFICINA_LNG = -75.6795838;
     var OFICINA_RADIO_M = 50;
 
     function calcularDistancia(lat1, lng1, lat2, lng2) {
@@ -1368,6 +1368,16 @@ window.onerror = function(msg, src, line, col, err) {
 
             // Si ya marcó entrada pero no salida
             if (tieneEntrada && !tieneSalida) {
+              // La salida solo se habilita desde 5 min antes de la hora de salida programada.
+              // (El administrador puede marcarla siempre, para correcciones.) El tick por minuto la habilita sola.
+              var MIN_ANTES_SALIDA = 5;
+              var _nSal = new Date(ahoraTick);
+              var _minsAhora = _nSal.getHours()*60 + _nSal.getMinutes();
+              function _hm2min(s){ var p=(s||"").split(":"); return (parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0); }
+              var _minsSalida = (horarioRol && horarioRol.salida) ? _hm2min(horarioRol.salida) : null;
+              var puedeSalir = isAdmin || _minsSalida===null || (_minsAhora >= _minsSalida - MIN_ANTES_SALIDA);
+              var _habMin = (_minsSalida!==null) ? (_minsSalida - MIN_ANTES_SALIDA) : null;
+              var habilitaStr = (_habMin!==null) ? (("0"+Math.floor(_habMin/60)).slice(-2)+":"+("0"+(_habMin%60)).slice(-2)) : "";
               return (
                 <div style={{borderRadius:16,background:"#fff",border:"1.5px solid #e2e8f0",padding:"14px 18px",marginBottom:16,boxShadow:"0 2px 12px rgba(0,0,0,0.06)"}}>
                   <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
@@ -1392,13 +1402,20 @@ window.onerror = function(msg, src, line, col, err) {
                       </span>
                     )}
                   </div>
-                  <button onClick={function(){marcarAsistencia("salida");}}
+                  <button onClick={function(){ if(puedeSalir){ marcarAsistencia("salida"); } }}
+                    disabled={!puedeSalir}
                     style={{width:"100%",padding:"13px 0",borderRadius:12,border:"none",
-                      background:"linear-gradient(135deg,#6366f1,#4f46e5)",
-                      color:"#fff",fontWeight:800,fontSize:14,cursor:"pointer",
-                      boxShadow:"0 4px 12px rgba(99,102,241,0.35)",letterSpacing:"0.02em"}}>
-                    Registrar Salida →
+                      background: puedeSalir ? "linear-gradient(135deg,#6366f1,#4f46e5)" : "#e2e8f0",
+                      color: puedeSalir ? "#fff" : "#94a3b8",fontWeight:800,fontSize:14,
+                      cursor: puedeSalir ? "pointer" : "not-allowed",
+                      boxShadow: puedeSalir ? "0 4px 12px rgba(99,102,241,0.35)" : "none",letterSpacing:"0.02em"}}>
+                    {puedeSalir ? "Registrar Salida →" : "🔒 Salida disponible a las "+habilitaStr}
                   </button>
+                  {!puedeSalir && (
+                    <div style={{fontSize:11,color:"#94a3b8",textAlign:"center",marginTop:7,lineHeight:1.4}}>
+                      El botón se habilita 5 minutos antes de tu hora de salida ({horarioRol.salida}).
+                    </div>
+                  )}
                 </div>
               );
             }
